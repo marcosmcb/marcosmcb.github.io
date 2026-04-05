@@ -1,0 +1,178 @@
+title: "My First Post"
+date: "2025-01-15"
+slug: "my-first-post"
+tags: [thoughts, tech]
+excerpt: "A showcase of everything this blog supports — Markdown, code, images, videos, tables, and diagrams."
+body: |
+  # My First Post
+
+  This post demonstrates every feature available in this blog. Use it as a reference when writing your own posts.
+
+  ---
+
+  ## Text Formatting
+
+  You can write **bold text**, *italic text*, and ***bold italic text***. You can also use ~~strikethrough~~ if needed.
+
+  Here's a paragraph with `inline code` mixed in. Inline code is useful for mentioning function names, variables, or short snippets like `console.log("hello")`.
+
+  ## Lists
+
+  ### Unordered List
+
+  - First item
+  - Second item
+    - Nested item A
+    - Nested item B
+  - Third item
+
+  ### Ordered List
+
+  1. Step one: write your post
+  2. Step two: add it to `index.json`
+  3. Step three: commit and push
+
+  ## Links
+
+  Visit [Markdown Guide](https://www.markdownguide.org) for a full reference.
+
+  ## Blockquotes
+
+  > The best way to predict the future is to invent it.
+  >
+  > — Alan Kay
+
+  You can also nest blockquotes:
+
+  > > This is a nested quote.
+  >
+  > And this is the outer quote continuing.
+
+  ## Code Blocks
+
+  ### JavaScript
+
+  ```javascript
+  function fibonacci(n) {
+    if (n <= 1) return n;
+    return fibonacci(n - 1) + fibonacci(n - 2);
+  }
+
+  console.log(fibonacci(10)); // 55
+  ```
+
+  ### Python
+
+  ```python
+  def fibonacci(n):
+      if n <= 1:
+          return n
+      return fibonacci(n - 1) + fibonacci(n - 2)
+
+  print(fibonacci(10))  # 55
+  ```
+
+  ### Bash
+
+  ```bash
+  # Deploy to GitHub Pages
+  git add .
+  git commit -m "Add new post"
+  git push origin main
+  ```
+
+  ## Tables
+
+  | Feature       | Status      | Notes                     |
+  |---------------|-------------|---------------------------|
+  | Markdown      | Supported   | Via `marked` library      |
+  | YAML parsing  | Supported   | Via `js-yaml` library     |
+  | Mermaid       | Supported   | Loaded on demand          |
+  | Comments      | Supported   | Via Utterances / GitHub   |
+  | Images        | Supported   | Standard Markdown syntax  |
+
+  ## Images
+
+  Images use standard Markdown syntax. Replace the URL below with your own:
+
+  ![A placeholder image](https://picsum.photos/seed/blog-demo/680/400)
+
+  *Above: a placeholder image from picsum.photos*
+
+  ## YouTube Videos
+
+  Embed videos using a raw HTML `<iframe>`. Replace the `src` URL with your own video:
+
+  <div class="video-embed">
+    <iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" title="YouTube video" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+  </div>
+
+  ## Diagrams (Mermaid)
+
+  Diagrams are written inside `<div class="mermaid">` blocks and rendered automatically.
+
+  ### Flowchart
+
+  <div class="mermaid">
+  flowchart TD
+  A[Write Post] --> B{Add to index.json?}
+  B -->|Yes| C[Commit & Push]
+  B -->|No| D[Post won't appear]
+  C --> E[GitHub Pages deploys]
+  E --> F[Readers see your post]
+  </div>
+
+  ### Sequence Diagram
+
+  <div class="mermaid">
+  sequenceDiagram
+  participant Reader
+  participant Browser
+  participant GitHub
+  participant Utterances
+
+  Reader->>Browser: Opens post page
+  Browser->>GitHub: Fetches post YAML
+  GitHub-->>Browser: Returns YAML content
+  Browser->>Browser: Renders Markdown
+  Reader->>Utterances: Loads comments
+  Utterances-->>Browser: Shows GitHub Issues
+  </div>
+
+  ### Gantt Chart
+
+  <div class="mermaid">
+  gantt
+  title Blog Post Workflow
+  dateFormat  YYYY-MM-DD
+
+  section Writing
+  Research       :a1, 2025-01-01, 3d
+  Draft          :a2, after a1, 4d
+  Review         :a3, after a2, 2d
+
+  section Publishing
+  Add to index   :b1, after a3, 1d
+  Commit & Push  :b2, after b1, 1d
+  Deploy         :b3, after b2, 1d
+  </div>
+
+  ---
+
+  ## Horizontal Rule
+
+  The line above was created with `---`. Use it to separate sections visually.
+
+  ## Summary
+
+  This blog supports:
+
+  - All standard **Markdown** syntax
+  - Fenced **code blocks** with language hints
+  - **Tables** with headers and alignment
+  - **Images** via standard Markdown `![alt](url)`
+  - **YouTube videos** via HTML `<iframe>` embeds
+  - **Mermaid diagrams**: flowcharts, sequence diagrams, gantt charts, and more
+  - **Comments** via Utterances (scroll to the bottom)
+
+  Happy writing!
