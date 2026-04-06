@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import jsyaml from 'js-yaml';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
@@ -202,5 +202,161 @@ describe('Blog.renderPostBodyHTML', () => {
   it('renders empty string for empty input', () => {
     const html = globalThis.Blog.renderPostBodyHTML('');
     expect(html).toBe('');
+  });
+
+  it('preserves mermaid blocks without markdown processing', () => {
+    const md = 'Hello\n\n<div class="mermaid">\nflowchart TD\nA --> B\n</div>\n\nBye';
+    const html = globalThis.Blog.renderPostBodyHTML(md);
+    expect(html).toContain('<div class="mermaid">');
+    expect(html).toContain('flowchart TD');
+    expect(html).toContain('A --> B');
+    expect(html).not.toContain('%%MERMAID');
+  });
+
+  it('handles multiple mermaid blocks', () => {
+    const md = '<div class="mermaid">\nflowchart TD\nA --> B\n</div>\n\ntext\n\n<div class="mermaid">\nsequenceDiagram\nX->>Y: hello\n</div>';
+    const html = globalThis.Blog.renderPostBodyHTML(md);
+    const mermaidCount = (html.match(/<div class="mermaid">/g) || []).length;
+    expect(mermaidCount).toBe(2);
+    expect(html).toContain('flowchart TD');
+    expect(html).toContain('sequenceDiagram');
+    expect(html).toContain('X->>Y: hello');
+  });
+
+  it('preserves mermaid content with arrows and special characters', () => {
+    const md = '\n<div class="mermaid">\nsequenceDiagram\nReader->>Browser: Opens page\nBrowser-->>Reader: Shows content\n</div>\n';
+    const html = globalThis.Blog.renderPostBodyHTML(md);
+    expect(html).toContain('Reader->>Browser: Opens page');
+    expect(html).toContain('Browser-->>Reader: Shows content');
+    expect(html).not.toContain('<p>');
+  });
+});
+
+describe('BlogTheme.isDarkMode', () => {
+  let originalTheme;
+  let originalMatchMedia;
+
+  beforeEach(() => {
+    originalTheme = document.documentElement.getAttribute('data-theme');
+    originalMatchMedia = globalThis.matchMedia;
+    globalThis.localStorage = {
+      store: new Map(),
+      getItem(key) { return this.store.get(key) ?? null; },
+      setItem(key, val) { this.store.set(key, String(val)); },
+      removeItem(key) { this.store.delete(key); },
+      clear() { this.store.clear(); },
+    };
+  });
+
+  afterEach(() => {
+    if (originalTheme === null) {
+      document.documentElement.removeAttribute('data-theme');
+    } else {
+      document.documentElement.setAttribute('data-theme', originalTheme);
+    }
+    globalThis.matchMedia = originalMatchMedia;
+  });
+
+  it('returns true when data-theme is dark', () => {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    expect(globalThis.BlogTheme.isDarkMode()).toBe(true);
+  });
+
+  it('returns false when data-theme is light', () => {
+    document.documentElement.setAttribute('data-theme', 'light');
+    expect(globalThis.BlogTheme.isDarkMode()).toBe(false);
+  });
+
+  it('falls back to prefers-color-scheme when no explicit theme', () => {
+    document.documentElement.removeAttribute('data-theme');
+    globalThis.matchMedia = (query) => ({
+      matches: query.includes('dark'),
+    });
+    expect(globalThis.BlogTheme.isDarkMode()).toBe(true);
+  });
+
+  it('returns false for light system preference', () => {
+    document.documentElement.removeAttribute('data-theme');
+    globalThis.matchMedia = () => ({ matches: false });
+    expect(globalThis.BlogTheme.isDarkMode()).toBe(false);
+  });
+});
+
+describe('BlogTheme.initTheme', () => {
+  beforeEach(() => {
+    document.documentElement.removeAttribute('data-theme');
+    globalThis.localStorage = {
+      store: new Map(),
+      getItem(key) { return this.store.get(key) ?? null; },
+      setItem(key, val) { this.store.set(key, String(val)); },
+      removeItem(key) { this.store.delete(key); },
+      clear() { this.store.clear(); },
+    };
+  });
+
+  it('applies saved theme from localStorage', () => {
+    globalThis.localStorage.setItem('theme', 'dark');
+    globalThis.BlogTheme.initTheme();
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+  });
+
+  it('does not set data-theme when no saved preference', () => {
+    globalThis.BlogTheme.initTheme();
+    expect(document.documentElement.getAttribute('data-theme')).toBeNull();
+  });
+});
+
+describe('BlogTheme.toggleTheme', () => {
+  beforeEach(() => {
+    document.documentElement.removeAttribute('data-theme');
+    globalThis.localStorage = {
+      store: new Map(),
+      getItem(key) { return this.store.get(key) ?? null; },
+      setItem(key, val) { this.store.set(key, String(val)); },
+      removeItem(key) { this.store.delete(key); },
+      clear() { this.store.clear(); },
+    };
+  });
+
+  it('switches from no theme to dark', () => {
+    globalThis.BlogTheme.toggleTheme();
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(globalThis.localStorage.getItem('theme')).toBe('dark');
+  });
+
+  it('switches from dark to light', () => {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    globalThis.BlogTheme.toggleTheme();
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+    expect(globalThis.localStorage.getItem('theme')).toBe('light');
+  });
+
+  it('switches from light to dark', () => {
+    document.documentElement.setAttribute('data-theme', 'light');
+    globalThis.BlogTheme.toggleTheme();
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(globalThis.localStorage.getItem('theme')).toBe('dark');
+  });
+});
+
+describe('BlogTheme.updateToggleIcon', () => {
+  let btn;
+
+  beforeEach(() => {
+    btn = { innerHTML: '' };
+    document.documentElement.removeAttribute('data-theme');
+    globalThis.matchMedia = () => ({ matches: false });
+  });
+
+  it('shows moon icon in light mode', () => {
+    document.documentElement.setAttribute('data-theme', 'light');
+    globalThis.BlogTheme.updateToggleIcon(btn);
+    expect(btn.innerHTML).toBe(globalThis.BlogTheme.MOON_SVG);
+  });
+
+  it('shows sun icon in dark mode', () => {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    globalThis.BlogTheme.updateToggleIcon(btn);
+    expect(btn.innerHTML).toBe(globalThis.BlogTheme.SUN_SVG);
   });
 });

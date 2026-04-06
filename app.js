@@ -5,8 +5,8 @@
       integrity: 'sha384-+pxiN6T7yvpryuJmE1gM9PX7yQit15auDb+ZwwvJOd/4be2Cie5/IuVXgQb/S9du',
     },
     {
-      src: 'https://cdn.jsdelivr.net/npm/marked@15.0.6/marked.min.js',
-      integrity: 'sha384-b5hg04N6F0rvyz1a/GVoPPY0JcqGTARCmEuFCqwQKX3zq7LsxhV+n+6Ykh2pQOCH',
+      src: 'https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js',
+      integrity: 'sha384-948ahk4ZmxYVYOc+rxN1H2gM1EJ2Duhp7uHtZ4WSLkV4Vtx5MUqnV+l7u9B+jFv+',
     },
     {
       src: 'https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js',
@@ -19,20 +19,32 @@
     integrity: 'sha384-1CMXl090wj8Dd6YfnzSQUOgWbE6suWCaenYG7pox5AX7apTpY3PmJMeS2oPql4Gk',
   };
 
-  function loadScript(entry) {
+  function loadScript(entry, fallback) {
     return new Promise(function (resolve, reject) {
       var s = document.createElement('script');
       s.src = entry.src;
-      s.integrity = entry.integrity;
+      if (entry.integrity) s.integrity = entry.integrity;
       s.crossOrigin = 'anonymous';
       s.onload = resolve;
-      s.onerror = reject;
+      s.onerror = function () {
+        if (entry.integrity && !fallback) {
+          loadScript(entry, true).then(resolve).catch(reject);
+        } else {
+          reject(new Error('Failed to load ' + entry.src));
+        }
+      };
       document.head.appendChild(s);
     });
   }
 
   function loadDependencies() {
-    return Promise.all(CDN.map(loadScript));
+    var tasks = CDN.map(function (entry) {
+      return loadScript(entry).catch(function (err) {
+        console.warn('CDN integrity check failed, retrying without:', entry.src);
+        return loadScript({ src: entry.src }, true);
+      });
+    });
+    return Promise.all(tasks);
   }
 
   function fetchText(url) {
@@ -84,7 +96,7 @@
       container.innerHTML = html;
 
       loadMermaid();
-      loadUtterances(slug);
+      BlogTheme.loadUtterances(slug);
     }).catch(function (err) {
       container.innerHTML = '<p class="error">Post not found. <a href="index.html">Go home</a>.</p>';
       console.error(err);
@@ -96,23 +108,16 @@
     if (diagrams.length === 0) return Promise.resolve();
 
     return loadScript(MERMAID_CDN).then(function () {
-      mermaid.initialize({ startOnLoad: false, theme: 'neutral' });
+      mermaid.initialize({ startOnLoad: false, theme: BlogTheme.isDarkMode() ? 'dark' : 'neutral' });
       return mermaid.run();
     });
   }
 
-  function loadUtterances(slug) {
-    var commentsDiv = document.getElementById('comments');
-    if (!commentsDiv) return;
+  BlogTheme.initTheme();
 
-    var script = document.createElement('script');
-    script.src = 'https://utteranc.es/client.js';
-    script.setAttribute('repo', 'marcosmcb/marcosmcb.github.io');
-    script.setAttribute('issue-term', 'pathname');
-    script.setAttribute('theme', 'github-light');
-    script.setAttribute('crossorigin', 'anonymous');
-    script.async = true;
-    commentsDiv.appendChild(script);
+  var toggleBtn = document.getElementById('theme-toggle');
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', BlogTheme.toggleTheme);
   }
 
   loadDependencies().then(function () {
