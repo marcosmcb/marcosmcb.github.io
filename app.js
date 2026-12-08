@@ -39,10 +39,7 @@
 
   function loadDependencies() {
     var tasks = CDN.map(function (entry) {
-      return loadScript(entry).catch(function (err) {
-        console.warn('CDN integrity check failed, retrying without:', entry.src);
-        return loadScript({ src: entry.src }, true);
-      });
+      return loadScript(entry);
     });
     return Promise.all(tasks);
   }

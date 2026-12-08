@@ -72,8 +72,11 @@ globalThis.Blog = (function () {
     });
 
     mermaidBlocks.forEach(function (block) {
-      sanitized = sanitized.replace('<p>' + block.placeholder + '</p>', '<div class="mermaid">' + block.content + '</div>');
-      sanitized = sanitized.replace(block.placeholder, '<div class="mermaid">' + block.content + '</div>');
+      var restoreBlock = function () {
+        return '<div class="mermaid">' + escapeHtml(block.content) + '</div>';
+      };
+      sanitized = sanitized.replace('<p>' + block.placeholder + '</p>', restoreBlock);
+      sanitized = sanitized.replace(block.placeholder, restoreBlock);
     });
 
     return sanitized;

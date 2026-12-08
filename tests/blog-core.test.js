@@ -207,28 +207,53 @@ describe('Blog.renderPostBodyHTML', () => {
   it('preserves mermaid blocks without markdown processing', () => {
     const md = 'Hello\n\n<div class="mermaid">\nflowchart TD\nA --> B\n</div>\n\nBye';
     const html = globalThis.Blog.renderPostBodyHTML(md);
+    const container = document.createElement('div');
+    container.innerHTML = html;
     expect(html).toContain('<div class="mermaid">');
-    expect(html).toContain('flowchart TD');
-    expect(html).toContain('A --> B');
+    expect(container.querySelector('.mermaid').textContent).toBe('flowchart TD\nA --> B');
     expect(html).not.toContain('%%MERMAID');
   });
 
   it('handles multiple mermaid blocks', () => {
     const md = '<div class="mermaid">\nflowchart TD\nA --> B\n</div>\n\ntext\n\n<div class="mermaid">\nsequenceDiagram\nX->>Y: hello\n</div>';
     const html = globalThis.Blog.renderPostBodyHTML(md);
-    const mermaidCount = (html.match(/<div class="mermaid">/g) || []).length;
-    expect(mermaidCount).toBe(2);
-    expect(html).toContain('flowchart TD');
-    expect(html).toContain('sequenceDiagram');
-    expect(html).toContain('X->>Y: hello');
+    const container = document.createElement('div');
+    container.innerHTML = html;
+    expect(Array.from(container.querySelectorAll('.mermaid'), (block) => block.textContent)).toEqual([
+      'flowchart TD\nA --> B',
+      'sequenceDiagram\nX->>Y: hello',
+    ]);
   });
 
   it('preserves mermaid content with arrows and special characters', () => {
     const md = '\n<div class="mermaid">\nsequenceDiagram\nReader->>Browser: Opens page\nBrowser-->>Reader: Shows content\n</div>\n';
     const html = globalThis.Blog.renderPostBodyHTML(md);
-    expect(html).toContain('Reader->>Browser: Opens page');
-    expect(html).toContain('Browser-->>Reader: Shows content');
+    const container = document.createElement('div');
+    container.innerHTML = html;
+    expect(container.querySelector('.mermaid').textContent).toBe(
+      'sequenceDiagram\nReader->>Browser: Opens page\nBrowser-->>Reader: Shows content',
+    );
     expect(html).not.toContain('<p>');
+  });
+
+  it('keeps HTML in mermaid blocks as text rather than active elements', () => {
+    const source = 'flowchart TD\nA["<img src=x onerror=alert(1)>"] --> B';
+    const html = globalThis.Blog.renderPostBodyHTML('<div class="mermaid">\n' + source + '\n</div>');
+    const container = document.createElement('div');
+    container.innerHTML = html;
+    const block = container.querySelector('.mermaid');
+    expect(block.textContent).toBe(source);
+    expect(block.children).toHaveLength(0);
+    expect(container.querySelector('[onerror]')).toBeNull();
+  });
+
+  it('preserves literal replacement tokens and HTML characters in diagram text', () => {
+    const source = 'flowchart TD\nA["$& <value> & price"] --> B';
+    const html = globalThis.Blog.renderPostBodyHTML('<div class="mermaid">\n' + source + '\n</div>');
+    const container = document.createElement('div');
+    container.innerHTML = html;
+    expect(container.querySelector('.mermaid').textContent).toBe(source);
+    expect(html).not.toContain('%%MERMAID');
   });
 });
 
